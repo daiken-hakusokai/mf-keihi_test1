@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MF経費申請チェックリスト（詳細版）</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --primary: #1a3a5c;
+    --accent: #c0392b;
+    --accent2: #e67e22;
+    --border: #d0cfc8;
+    --text: #2c2c2c;
+    --text-sub: #6b6b6b;
+    --text-ex: #3d6b3a;
+    --check-done: #e8f4e8;
+    --tag-bg: #eef2f7;
+
+    --c-jizen: #2980b9;
+    --c-kotsu: #27ae60;
+    --c-shutcho: #8e44ad;
+    --c-shohi: #e67e22;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  /* ヘッダー */
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 20px 32px 16px;
+  }
+  header h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
+  header .version { font-size: 11px; opacity: 0.6; margin-bottom: 3px; }
+
+  /* ━━━ カテゴリーダッシュボード ━━━ */
+  .dashboard {
+    background: var(--primary);
+    padding: 0 24px 20px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .dash-card {
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px 14px 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .dash-card .cat-label {
+    font-size: 11px; font-weight: 700;
+    color: rgba(255,255,255,0.75);
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .dash-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .dash-card .cat-count {
+    font-size: 24px; font-weight: 700;
+    color: #fff; line-height: 1;
+  }
+  .dash-card .cat-count span { font-size: 12px; font-weight: 400; opacity: 0.6; }
+
+  /* リングインジケーター */
+  .ring-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-bg   { fill: none; stroke: rgba(255,255,255,0.18); stroke-width: 4.5; }
+  .ring-fill { fill: none; stroke-width: 4.5; stroke-linecap: round;
+               transition: stroke-dashoffset .45s cubic-bezier(.4,0,.2,1); }
+  .ring-pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10.5px; font-weight: 700; color: #fff;
+  }
+  .ring-jizen   { stroke: #5dade2; }
+  .ring-kotsu   { stroke: #58d68d; }
+  .ring-shutcho { stroke: #bb8fce; }
+  .ring-shohi   { stroke: #f0b27a; }
+
+  /* 下部バー */
+  .dash-bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; }
+  .dash-bar-fill { height: 100%; border-radius: 2px; transition: width .45s cubic-bezier(.4,0,.2,1); }
+  .fill-jizen   { background: #5dade2; }
+  .fill-kotsu   { background: #58d68d; }
+  .fill-shutcho { background: #bb8fce; }
+  .fill-shohi   { background: #f0b27a; }
+
+  /* ツールバー */
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 24px;
+    display: flex; gap: 8px; align-items: center;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .toolbar button {
+    font-family: inherit; font-size: 12px;
+    padding: 5px 13px; border-radius: 4px;
+    border: 1px solid var(--border); cursor: pointer;
+    background: var(--surface); color: var(--text);
+    transition: all .15s;
+  }
+  .toolbar button:hover { background: var(--bg); }
+  .toolbar .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .toolbar .btn-primary:hover { opacity: 0.88; }
+  .total-progress { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-sub); }
+  .total-bar { width: 110px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .total-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width .3s; }
+
+  /* メイン */
+  main { max-width: 900px; margin: 0 auto; padding: 22px 16px 60px; }
+
+  /* セクション */
+  section { margin-bottom: 18px; }
+  .section-header {
+    background: var(--primary); color: #fff;
+    padding: 8px 14px; border-radius: 6px 6px 0 0;
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.05em;
+  }
+  .section-mini-progress {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 400; opacity: 0.9;
+  }
+  .mini-bar { width: 60px; height: 4px; background: rgba(255,255,255,0.25); border-radius: 2px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; background: #fff; border-radius: 2px; transition: width .3s; }
+
+  .section-body {
+    background: var(--surface);
+    border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 6px 6px; overflow: hidden;
+  }
+
+  /* チェック行 */
+  .check-row {
+    display: grid; grid-template-columns: 36px 1fr;
+    align-items: start; padding: 10px 14px;
+    border-bottom: 1px solid #f0efeb;
+    transition: background .12s; gap: 10px;
+  }
+  .check-row:last-child { border-bottom: none; }
+  .check-row:hover { background: #fafaf7; }
+  .check-row.done { background: var(--check-done); }
+  .check-row.done .rule { color: var(--text-sub); text-decoration: line-through; text-decoration-color: #aaa; }
+
+  .checkbox-wrap { display: flex; align-items: flex-start; padding-top: 2px; }
+  .checkbox-wrap input[type="checkbox"] {
+    width: 16px; height: 16px; cursor: pointer;
+    accent-color: var(--primary); flex-shrink: 0;
+  }
+
+  .content { display: flex; flex-direction: column; gap: 3px; }
+  .rule { font-size: 13px; font-weight: 500; }
+  .rule .badge {
+    display: inline-block; font-size: 10px;
+    padding: 1px 6px; border-radius: 10px;
+    background: var(--tag-bg); color: var(--primary);
+    margin-right: 5px; font-weight: 700;
+    vertical-align: middle; white-space: nowrap;
+  }
+  .rule .badge.new      { background: #fef3e2; color: var(--accent2); }
+  .rule .badge.important{ background: #fdecea; color: var(--accent); }
+
+  /* カテゴリータグ */
+  .cat-tag {
+    display: inline-block; font-size: 9.5px;
+    padding: 1px 7px; border-radius: 10px;
+    margin-right: 5px; font-weight: 700;
+    vertical-align: middle; white-space: nowrap;
+  }
+  .cat-tag.jizen   { background: #d6eaf8; color: var(--c-jizen); }
+  .cat-tag.kotsu   { background: #d5f5e3; color: var(--c-kotsu); }
+  .cat-tag.shutcho { background: #e8daef; color: var(--c-shutcho); }
+  .cat-tag.shohi   { background: #fdebd0; color: var(--c-shohi); }
+
+  .example {
+    font-size: 11.5px; color: var(--text-ex);
+    background: #f2f7f2;
+    border-left: 3px solid #7cb87a;
+    padding: 3px 8px; border-radius: 0 3px 3px 0;
+  }
+  .example::before { content: "例）"; font-weight: 700; margin-right: 2px; }
+
+  .subgroup-label {
+    background: #eef2f7; padding: 5px 14px;
+    font-size: 11px; font-weight: 700; color: var(--primary);
+    border-bottom: 1px solid var(--border); letter-spacing: 0.06em;
+  }
+
+  @media print {
+    .toolbar { display: none; }
+    .dashboard, .section-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; }
+    main { max-width: 100%; padding: 8px; }
+    .check-row { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="version">MFクラウド経費 / 社内規程準拠</div>
+  <h1>📋 MF経費申請チェックリスト（詳細版）</h1>
+</header>
+
+<!-- ━━━ カテゴリーダッシュボード ━━━ -->
+<div class="dashboard">
+
+  <div class="dash-card">
+    <div class="cat-label">📅 事前申請</div>
+    <div class="dash-top">
+      <div class="cat-count" id="cnt-jizen">0<span id="tot-jizen"> / 0</span></div>
+      <div class="ring-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="ring-bg" cx="24" cy="24" r="19"/>
+          <circle class="ring-fill ring-jizen" id="ring-jizen" cx="24" cy="24" r="19"
+            stroke-dasharray="119.4" stroke-dashoffset="119.4"/>
+        </svg>
+        <div class="ring-pct" id="pct-jizen">0%</div>
+      </div>
+    </div>
+    <div class="dash-bar"><div class="dash-bar-fill fill-jizen" id="bar-jizen" style="width:0%"></div></div>
+  </div>
+
+  <div class="dash-card">
+    <div class="cat-label">🚌 日常交通費</div>
+    <div class="dash-top">
+      <div class="cat-count" id="cnt-kotsu">0<span id="tot-kotsu"> / 0</span></div>
+      <div class="ring-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="ring-bg" cx="24" cy="24" r="19"/>
+          <circle class="ring-fill ring-kotsu" id="ring-kotsu" cx="24" cy="24" r="19"
+            stroke-dasharray="119.4" stroke-dashoffset="119.4"/>
+        </svg>
+        <div class="ring-pct" id="pct-kotsu">0%</div>
+      </div>
+    </div>
+    <div class="dash-bar"><div class="dash-bar-fill fill-kotsu" id="bar-kotsu" style="width:0%"></div></div>
+  </div>
+
+  <div class="dash-card">
+    <div class="cat-label">✈️ 出張旅費</div>
+    <div class="dash-top">
+      <div class="cat-count" id="cnt-shutcho">0<span id="tot-shutcho"> / 0</span></div>
+      <div class="ring-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="ring-bg" cx="24" cy="24" r="19"/>
+          <circle class="ring-fill ring-shutcho" id="ring-shutcho" cx="24" cy="24" r="19"
+            stroke-dasharray="119.4" stroke-dashoffset="119.4"/>
+        </svg>
+        <div class="ring-pct" id="pct-shutcho">0%</div>
+      </div>
+    </div>
+    <div class="dash-bar"><div class="dash-bar-fill fill-shutcho" id="bar-shutcho" style="width:0%"></div></div>
+  </div>
+
+  <div class="dash-card">
+    <div class="cat-label">💴 諸経費</div>
+    <div class="dash-top">
+      <div class="cat-count" id="cnt-shohi">0<span id="tot-shohi"> / 0</span></div>
+      <div class="ring-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="ring-bg" cx="24" cy="24" r="19"/>
+          <circle class="ring-fill ring-shohi" id="ring-shohi" cx="24" cy="24" r="19"
+            stroke-dasharray="119.4" stroke-dashoffset="119.4"/>
+        </svg>
+        <div class="ring-pct" id="pct-shohi">0%</div>
+      </div>
+    </div>
+    <div class="dash-bar"><div class="dash-bar-fill fill-shohi" id="bar-shohi" style="width:0%"></div></div>
+  </div>
+
+</div>
+
+<div class="toolbar">
+  <button class="btn-primary" onclick="resetAll()">🔄 リセット</button>
+  <button onclick="checkAll()">✅ すべてチェック</button>
+  <button onclick="window.print()">🖨 印刷</button>
+  <div class="total-progress">
+    <span id="progress-text">0 / 0 完了</span>
+    <div class="total-bar"><div class="total-fill" id="total-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- ① 申請タイトル -->
+  <section id="sec-title">
+    <div class="section-header">
+      <span>📝</span>タイトル（本申請）
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="subgroup-label">申請タイトルの書き方</div>
+
+      <div class="check-row" data-cat="kotsu">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag kotsu">日常交通費</span>「日付（期間）＋日常交通費＋行先」とする</div>
+          <div class="example">2026/3/12 日常交通費（山九）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>「日付（期間）＋（期間種別）出張旅費＋（出張先）」とする</div>
+          <div class="example">2026/3/12-14 短期出張旅費（名古屋）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>「日付（期間）＋諸経費＋（内容）」とする</div>
+          <div class="example">2026/3/12 諸経費（○○殿との会食）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 事前申請 -->
+  <section id="sec-jizen">
+    <div class="section-header">
+      <span>📅</span>事前申請
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="jizen">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag jizen">事前申請</span><span class="badge new">New!!</span>同行者情報をチャット欄に必ず記載した</div>
+          <div class="example">プラント事業部 山田太郎、佐藤花子（計3名）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="jizen">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag jizen">事前申請</span><span class="badge">富津支所</span>宿泊を伴う場合は必ず事前申請を行った（日当なし）</div>
+          <div class="example">国内短期出張旅費として申請</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 本申請（出張） -->
+  <section id="sec-shutcho">
+    <div class="section-header">
+      <span>✈️</span>本申請（出張）
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>チャットに出張内容（領収書漏れ・手当・動線等）を記載した</div>
+          <div class="example">3/12-14 名古屋出張。13日夕食は客先会食のため宿泊手当なし。</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>日帰り・短期・長期すべての日数分を日当申請した（組合出張は除く）</div>
+          <div class="example">3日間出張なら3日分申請</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>宿泊手当：夕食を自己負担した場合のみ申請した</div>
+          <div class="example">会食や夕食付きプランの場合は申請不可</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>会社手配の飛行機：搭乗証明書は不要。チャットに航空券情報を記載した</div>
+          <div class="example">航空券「羽田⇔札幌 JAL509・JAL514 ¥81,450 会社支払」</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span>個人予約の飛行機：搭乗証明書を添付した</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span><span class="badge important">期限</span>帰任後15日以内に精算した（海外出張は30日以内）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 交通費 -->
+  <section id="sec-kotsu">
+    <div class="section-header">
+      <span>🚌</span>交通費修正・ルール
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="kotsu">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag kotsu">日常交通費</span>自己の定期区間も含めて申請した（自動控除されるため過剰請求にはならない）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="kotsu">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag kotsu">日常交通費</span>高速バスの領収書は添付せず、「領収書保存が不要な経費」を選択した</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="kotsu">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag kotsu">日常交通費</span><span class="badge">広島出張</span>広島電鉄の運賃を240円に手動修正し、指定の文言をチャットに記載した</div>
+          <div class="example">広島電鉄の運賃を修正しました。（2025年2月に運賃改定されてますが…）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="kotsu">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag kotsu">日常交通費</span><span class="badge important">仮払い</span>JAL・タイムズ・現金仮払い分は申請金額に含めていない（過請求防止）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 領収書 -->
+  <section id="sec-receipt">
+    <div class="section-header">
+      <span>🧾</span>領収書
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge important">必須</span>宛名が「株式会社大建設計」になっているか確認した（個人名は不可）</div>
+          <div class="example">株式会社大建設計</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>消費税率／税額・但し書きの記載があるか確認した</div>
+          <div class="example">お食事代（10%対象）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>登録番号（Tから始まる）がある場合は「適格請求書発行事業者登録番号」欄に入力した</div>
+        </div>
+      </div>
+      <div class="subgroup-label">紙領収書</div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>2024/5/1以降の紙領収書は提出せず、自分で保管した（総務への提出不要）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>アップロード前に上下左右の余白があるか確認した（明細・内訳を切り取らない）</div>
+        </div>
+      </div>
+      <div class="subgroup-label">電子領収書</div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>PDFをシステムにアップロードした（EX利用票の添付・印刷は不要）</div>
+        </div>
+      </div>
+      <div class="subgroup-label">申請期限</div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge important">期限</span>2か月と7営業日以内に申請した（期限超過の場合は総務へ原紙提出）</div>
+          <div class="example">期限を過ぎた場合は、岡本氏の指示まで自己保管</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 特殊経費 -->
+  <section id="sec-special">
+    <div class="section-header">
+      <span>⚡</span>特殊経費
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="shutcho">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shutcho">出張旅費</span><span class="badge">海外出張</span>帰任後30日以内に精算。レート指定☑をして円換算入力した</div>
+          <div class="example">経費科目：電話・通信関連諸費（Wi-Fi等）</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge">建築物視察補助</span>事前稟議・評価を経て、ジョブ「X9999-E」で申請した</div>
+          <div class="example">建築物などの視察に対する補助</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge">社内懇親会補助</span>事前承認を得て、参加者情報を記載。ジョブ「X9999-G」で申請した</div>
+          <div class="example">プラント事業部 構造△回目懇親会 参加者△名</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge">定期講習（本社）</span>メモに受講日を明記。搭乗券欄に証明書を添付した</div>
+          <div class="example">費用負担：本社、プロジェクト：本社教育</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge">健康診断</span>交通費の部門：プラント／プロジェクト：【プラント】一般事務で申請した</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑦ 承認・運用 -->
+  <section id="sec-approval">
+    <div class="section-header">
+      <span>✔️</span>承認・運用
+      <div class="section-mini-progress">
+        <span class="sec-txt">0/0</span>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>費用負担部門を正しく選択した（間違うと承認ルートが誤って差し戻しになる）</div>
+          <div class="example">本社を選択→木幡氏、TCを選択→井上氏がルートに入る</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span><span class="badge important">重要</span>経費は月単位で提出した（数か月分まとめてはNG）</div>
+          <div class="example">1月分と2月分を分けて申請</div>
+        </div>
+      </div>
+      <div class="check-row" data-cat="shohi">
+        <div class="checkbox-wrap"><input type="checkbox"></div>
+        <div class="content">
+          <div class="rule"><span class="cat-tag shohi">諸経費</span>振込依頼（客先会食等）：参加者情報・ジョブ番号を佐々原氏へ連絡した</div>
+          <div class="example">基本毎月20日付で振込予約</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const CATS = ['jizen','kotsu','shutcho','shohi'];
+  const R = 19;
+  const CIRC = 2 * Math.PI * R; // 119.4
+
+  function updateAll() {
+    // 全体
+    const allCbs = document.querySelectorAll('input[type="checkbox"]');
+    const totalChecked = [...allCbs].filter(c => c.checked).length;
+    const totalN = allCbs.length;
+    document.getElementById('progress-text').textContent = `${totalChecked} / ${totalN} 完了`;
+    document.getElementById('total-fill').style.width = `${totalN ? totalChecked/totalN*100 : 0}%`;
+
+    // 行ハイライト
+    document.querySelectorAll('.check-row').forEach(row => {
+      row.classList.toggle('done', row.querySelector('input').checked);
+    });
+
+    // カテゴリーダッシュボード
+    CATS.forEach(cat => {
+      const rows = document.querySelectorAll(`.check-row[data-cat="${cat}"]`);
+      const checked = [...rows].filter(r => r.querySelector('input').checked).length;
+      const total = rows.length;
+      const pct = total ? Math.round(checked / total * 100) : 0;
+      const offset = CIRC - CIRC * pct / 100;
+
+      document.getElementById(`cnt-${cat}`).firstChild.textContent = checked;
+      document.getElementById(`tot-${cat}`).textContent = ` / ${total}`;
+      document.getElementById(`pct-${cat}`).textContent = `${pct}%`;
+      document.getElementById(`ring-${cat}`).style.strokeDashoffset = offset;
+      document.getElementById(`bar-${cat}`).style.width = `${pct}%`;
+    });
+
+    // セクション別ミニ進捗
+    document.querySelectorAll('section').forEach(sec => {
+      const rows = sec.querySelectorAll('.check-row');
+      const checked = [...rows].filter(r => r.querySelector('input').checked).length;
+      const total = rows.length;
+      const pct = total ? Math.round(checked / total * 100) : 0;
+      const txt = sec.querySelector('.sec-txt');
+      const bar = sec.querySelector('.mini-bar-fill');
+      if (txt) txt.textContent = `${checked}/${total}`;
+      if (bar) bar.style.width = `${pct}%`;
+    });
+  }
+
+  function resetAll() {
+    document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+    updateAll();
+  }
+  function checkAll() {
+    document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = true);
+    updateAll();
+  }
+
+  document.addEventListener('change', updateAll);
+  updateAll();
+</script>
+</body>
+</html>
